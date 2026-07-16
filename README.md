@@ -37,7 +37,7 @@ setup.
 ### HACS (recommended)
 
 1. HACS → ⋮ → **Custom repositories**.
-2. Add `https://github.com/YOURUSER/ferroli-egea` with category **Integration**.
+2. Add `https://github.com/nizaga/ferroli-egea` with category **Integration**.
 3. Search for **Ferroli Egea**, install it, and **restart Home Assistant**.
 
 ### Manual

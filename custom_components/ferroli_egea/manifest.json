@@ -1,12 +1,12 @@
 {
   "domain": "ferroli_egea",
   "name": "Ferroli Egea",
-  "codeowners": ["@YOURUSER"],
+  "codeowners": ["@nizaga"],
   "config_flow": true,
-  "documentation": "https://github.com/YOURUSER/ferroli-egea",
+  "documentation": "https://github.com/nizaga/ferroli-egea",
   "integration_type": "device",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/YOURUSER/ferroli-egea/issues",
+  "issue_tracker": "https://github.com/nizaga/ferroli-egea/issues",
   "requirements": [],
   "version": "0.2.0"
 }
