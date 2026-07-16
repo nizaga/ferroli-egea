@@ -22,8 +22,10 @@ setup.
 
 ## Features
 
-- 🌡️ **Water heater entity** — real tank temperature, target temperature control
-  and operation modes (Eco / Heat pump / Booster / Electric, per your model).
+- 🌡️ **Water heater entity** — real tank temperature, target temperature control,
+  **on/off**, and the heating operation modes (Eco / Heat pump / Booster / Electric).
+- 🔀 **Operation mode select** — full mode control including **Off**, **Standby**
+  and **Fan**, not just the heating modes.
 - **Sensors** — water temperature, external temperature, user & real setpoints,
   user & running operation modes, waterfall level, last communication.
 - **Binary sensors** — alarm, anti‑legionella running, silent mode, scheduling.

@@ -12,6 +12,7 @@ from .coordinator import FerroliEgeaCoordinator
 
 PLATFORMS: list[Platform] = [
     Platform.WATER_HEATER,
+    Platform.SELECT,
     Platform.SENSOR,
     Platform.BINARY_SENSOR,
 ]

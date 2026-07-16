@@ -41,6 +41,9 @@
       "antilegionella": { "name": "Anti-legionella" },
       "silent_mode": { "name": "Silent mode" },
       "scheduling": { "name": "Scheduling" }
+    },
+    "select": {
+      "operation_mode": { "name": "Operation mode" }
     }
   }
 }

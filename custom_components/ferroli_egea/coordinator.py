@@ -32,7 +32,9 @@ class FerroliEgeaCoordinator(DataUpdateCoordinator[dict]):
         )
         self.api = api
         self.device_id = device_id
-        # name (lowercase) / operationModeKey -> operationModeId, filled on setup.
+        # Full ordered list of modes: {name, key, id, has_setpoint}.
+        self.modes: list[dict] = []
+        # name (lowercase) / operationModeKey -> operationModeId.
         self.operation_modes: dict[str, str] = {}
 
     async def async_load_operation_modes(self) -> None:
@@ -44,12 +46,25 @@ class FerroliEgeaCoordinator(DataUpdateCoordinator[dict]):
             return
         for mode in modes:
             mode_id = mode.get("id")
-            if not mode_id:
+            name = mode.get("name")
+            if not mode_id or not name:
                 continue
-            if name := mode.get("name"):
-                self.operation_modes[name.lower()] = mode_id
-            if key := mode.get("operationModeKey"):
+            key = mode.get("operationModeKey") or ""
+            self.modes.append(
+                {
+                    "name": name,
+                    "key": key,
+                    "id": mode_id,
+                    "has_setpoint": bool(mode.get("hasSetPoint")),
+                }
+            )
+            self.operation_modes[name.lower()] = mode_id
+            if key:
                 self.operation_modes[key.lower()] = mode_id
+
+    def mode_id_for(self, key_or_name: str) -> str | None:
+        """Return the operationModeId for a mode key or name (case-insensitive)."""
+        return self.operation_modes.get(key_or_name.lower())
 
     async def _async_update_data(self) -> dict:
         try:

@@ -35,36 +35,35 @@ class FerroliEgeaApi:
         self._password = password
         self._token: str | None = None
 
-    async def _request(
-        self, url: str, payload: dict | None, *, auth: bool
+    async def _call(
+        self, method: str, url: str, payload: dict | None, *, auth: bool
     ) -> Any:
-        headers = {"Content-Type": "application/json"}
-        if auth:
-            if self._token is None:
-                await self.login()
-            headers["Authorization"] = f"Bearer {self._token}"
-        try:
-            async with self._session.post(
-                url,
-                json=payload if payload is not None else {},
-                headers=headers,
-                timeout=aiohttp.ClientTimeout(total=HTTP_TIMEOUT),
-            ) as resp:
-                if auth and resp.status in (401, 403):
-                    # Token expired: re-login once and retry.
-                    await self.login()
-                    headers["Authorization"] = f"Bearer {self._token}"
-                    async with self._session.post(
-                        url,
-                        json=payload if payload is not None else {},
-                        headers=headers,
-                        timeout=aiohttp.ClientTimeout(total=HTTP_TIMEOUT),
-                    ) as retry:
-                        retry.raise_for_status()
-                        return await retry.json(content_type=None)
+        if auth and self._token is None:
+            await self.login()
+
+        async def _do() -> Any:
+            headers = {"Content-Type": "application/json"}
+            if auth:
+                headers["Authorization"] = f"Bearer {self._token}"
+            kwargs: dict[str, Any] = {
+                "headers": headers,
+                "timeout": aiohttp.ClientTimeout(total=HTTP_TIMEOUT),
+            }
+            if method == "POST":
+                kwargs["json"] = payload if payload is not None else {}
+            async with self._session.request(method, url, **kwargs) as resp:
                 resp.raise_for_status()
                 return await resp.json(content_type=None)
+
+        try:
+            return await _do()
         except aiohttp.ClientResponseError as err:
+            if auth and err.status in (401, 403):
+                await self.login()  # token expired: refresh once and retry
+                try:
+                    return await _do()
+                except aiohttp.ClientError as err2:
+                    raise FerroliEgeaApiError(str(err2)) from err2
             raise FerroliEgeaApiError(f"HTTP {err.status} for {url}") from err
         except (aiohttp.ClientError, TimeoutError) as err:
             raise FerroliEgeaApiError(str(err)) from err
@@ -91,27 +90,28 @@ class FerroliEgeaApi:
         self._token = token
 
     async def async_get_devices(self) -> list[dict]:
-        """Return the list of devices bound to the account."""
-        data = await self._request(
-            f"{API_BASE}/v1/Device/GetUserDevicesWithSlavePlain", None, auth=True
+        """Return the list of devices bound to the account (GET)."""
+        data = await self._call(
+            "GET", f"{API_BASE}/v1/Device/GetUserDevicesWithSlavePlain", None, auth=True
+        )
+        return data if isinstance(data, list) else []
+
+    async def async_get_operation_modes(self) -> list[dict]:
+        """Return the available operation modes with their GUIDs (GET)."""
+        data = await self._call(
+            "GET", f"{API_BASE}/v1/OperationMode/GetOperationModes", None, auth=True
         )
         return data if isinstance(data, list) else []
 
     async def async_get_values(self, device_id: str) -> dict:
-        """Return the live values of a device (temperatures, setpoint, mode...)."""
-        data = await self._request(
+        """Return the live values of a device (POST)."""
+        data = await self._call(
+            "POST",
             f"{API_BASE}/v1/DeviceCommand/{device_id}/GetLastValuesFromDevice",
             {},
             auth=True,
         )
         return data if isinstance(data, dict) else {}
-
-    async def async_get_operation_modes(self) -> list[dict]:
-        """Return the available operation modes (with their GUIDs)."""
-        data = await self._request(
-            f"{API_BASE}/v1/OperationMode/GetOperationModes", None, auth=True
-        )
-        return data if isinstance(data, list) else []
 
     async def async_set_configuration(
         self,
@@ -121,8 +121,9 @@ class FerroliEgeaApi:
         operation_mode_id: str,
         silent: bool = False,
     ) -> None:
-        """Push a manual configuration (setpoint + mode) to the device."""
-        await self._request(
+        """Push a manual configuration (setpoint + mode) to the device (POST)."""
+        await self._call(
+            "POST",
             f"{API_BASE}/v1/DeviceCommand/SetManualConfiguration",
             {
                 "deviceId": device_id,
