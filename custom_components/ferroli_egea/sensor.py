@@ -1,0 +1,118 @@
+"""Sensor platform for Ferroli Egea."""
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorEntityDescription,
+    SensorStateClass,
+)
+from homeassistant.const import UnitOfTemperature
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+from . import FerroliEgeaConfigEntry
+from .entity import FerroliEgeaEntity
+
+
+@dataclass(frozen=True, kw_only=True)
+class FerroliEgeaSensorDescription(SensorEntityDescription):
+    """Describes a Ferroli Egea sensor."""
+
+    value_fn: Callable[[dict], object]
+
+
+def _mode_name(data: dict, key: str) -> str | None:
+    mode = data.get(key) or {}
+    return mode.get("name")
+
+
+SENSORS: tuple[FerroliEgeaSensorDescription, ...] = (
+    FerroliEgeaSensorDescription(
+        key="water_temperature",
+        translation_key="water_temperature",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+        value_fn=lambda d: d.get("h2OTemperature"),
+    ),
+    FerroliEgeaSensorDescription(
+        key="external_temperature",
+        translation_key="external_temperature",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+        value_fn=lambda d: d.get("externalTemperature"),
+    ),
+    FerroliEgeaSensorDescription(
+        key="user_setpoint",
+        translation_key="user_setpoint",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        suggested_display_precision=0,
+        value_fn=lambda d: d.get("userSetPointTemperature"),
+    ),
+    FerroliEgeaSensorDescription(
+        key="real_setpoint",
+        translation_key="real_setpoint",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        suggested_display_precision=0,
+        value_fn=lambda d: d.get("realSetPointTemperature"),
+    ),
+    FerroliEgeaSensorDescription(
+        key="user_mode",
+        translation_key="user_mode",
+        value_fn=lambda d: _mode_name(d, "userOperationMode"),
+    ),
+    FerroliEgeaSensorDescription(
+        key="current_mode",
+        translation_key="current_mode",
+        value_fn=lambda d: _mode_name(d, "currentOperationMode"),
+    ),
+    FerroliEgeaSensorDescription(
+        key="waterfall_level",
+        translation_key="waterfall_level",
+        entity_registry_enabled_default=False,
+        value_fn=lambda d: (d.get("waterfallUseLevel") or {}).get("description"),
+    ),
+    FerroliEgeaSensorDescription(
+        key="last_communication",
+        translation_key="last_communication",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_registry_enabled_default=False,
+        value_fn=lambda d: d.get("lastCommunicationDate"),
+    ),
+)
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: FerroliEgeaConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Set up the sensor platform."""
+    coordinator = entry.runtime_data
+    async_add_entities(
+        FerroliEgeaSensor(coordinator, description) for description in SENSORS
+    )
+
+
+class FerroliEgeaSensor(FerroliEgeaEntity, SensorEntity):
+    """A single Egea sensor."""
+
+    entity_description: FerroliEgeaSensorDescription
+
+    def __init__(self, coordinator, description: FerroliEgeaSensorDescription) -> None:
+        super().__init__(coordinator)
+        self.entity_description = description
+        self._attr_unique_id = f"{coordinator.device_id}_{description.key}"
+
+    @property
+    def native_value(self):
+        return self.entity_description.value_fn(self.data)

@@ -1,0 +1,61 @@
+"""DataUpdateCoordinator for Ferroli Egea."""
+from __future__ import annotations
+
+import logging
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+
+from .api import FerroliEgeaApi, FerroliEgeaApiError
+from .const import DEFAULT_SCAN_INTERVAL, DOMAIN
+
+_LOGGER = logging.getLogger(__name__)
+
+
+class FerroliEgeaCoordinator(DataUpdateCoordinator[dict]):
+    """Polls the live values of a single Egea device."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: ConfigEntry,
+        api: FerroliEgeaApi,
+        device_id: str,
+    ) -> None:
+        super().__init__(
+            hass,
+            _LOGGER,
+            name=f"{DOMAIN}_{device_id}",
+            update_interval=DEFAULT_SCAN_INTERVAL,
+            config_entry=entry,
+        )
+        self.api = api
+        self.device_id = device_id
+        # name (lowercase) / operationModeKey -> operationModeId, filled on setup.
+        self.operation_modes: dict[str, str] = {}
+
+    async def async_load_operation_modes(self) -> None:
+        """Fetch the available operation modes once and cache their GUIDs."""
+        try:
+            modes = await self.api.async_get_operation_modes()
+        except FerroliEgeaApiError as err:
+            _LOGGER.warning("Could not load operation modes: %s", err)
+            return
+        for mode in modes:
+            mode_id = mode.get("id")
+            if not mode_id:
+                continue
+            if name := mode.get("name"):
+                self.operation_modes[name.lower()] = mode_id
+            if key := mode.get("operationModeKey"):
+                self.operation_modes[key.lower()] = mode_id
+
+    async def _async_update_data(self) -> dict:
+        try:
+            values = await self.api.async_get_values(self.device_id)
+        except FerroliEgeaApiError as err:
+            raise UpdateFailed(str(err)) from err
+        if not values:
+            raise UpdateFailed("Empty response from device")
+        return values

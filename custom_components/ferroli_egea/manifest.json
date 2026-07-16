@@ -1,0 +1,12 @@
+{
+  "domain": "ferroli_egea",
+  "name": "Ferroli Egea",
+  "codeowners": ["@YOURUSER"],
+  "config_flow": true,
+  "documentation": "https://github.com/YOURUSER/ferroli-egea",
+  "integration_type": "device",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/YOURUSER/ferroli-egea/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

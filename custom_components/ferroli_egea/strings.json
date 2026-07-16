@@ -1,0 +1,46 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Ferroli Egea",
+        "description": "Sign in with your Ferroli Home / Egea account (the same email and password you use in the app).",
+        "data": {
+          "username": "Email",
+          "password": "Password"
+        }
+      },
+      "device": {
+        "title": "Select your Egea",
+        "data": {
+          "device_id": "Device"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid email or password.",
+      "cannot_connect": "Could not connect to the Ferroli service.",
+      "no_devices": "No Egea devices were found on this account."
+    },
+    "abort": {
+      "already_configured": "This device is already configured."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "water_temperature": { "name": "Water temperature" },
+      "external_temperature": { "name": "External temperature" },
+      "user_setpoint": { "name": "Setpoint (user)" },
+      "real_setpoint": { "name": "Setpoint (real)" },
+      "user_mode": { "name": "Mode (user)" },
+      "current_mode": { "name": "Mode (running)" },
+      "waterfall_level": { "name": "Waterfall level" },
+      "last_communication": { "name": "Last communication" }
+    },
+    "binary_sensor": {
+      "alarm": { "name": "Alarm" },
+      "antilegionella": { "name": "Anti-legionella" },
+      "silent_mode": { "name": "Silent mode" },
+      "scheduling": { "name": "Scheduling" }
+    }
+  }
+}
