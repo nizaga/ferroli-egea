@@ -121,7 +121,20 @@ class FerroliEgeaApi:
         operation_mode_id: str,
         silent: bool = False,
     ) -> None:
-        """Push a manual configuration (setpoint + mode) to the device (POST)."""
+        """Push a manual configuration (setpoint + mode) to the device (POST).
+
+        Note on ``isCurrentConfigurationAlwaysMainteining`` (sic -- the typo is
+        in the vendor API): despite the name suggesting "keep what I am
+        sending", it means *keep the configuration the device already has*.
+        Sending ``True`` makes the cloud answer ``{"code":200}`` with an empty
+        payload while the appliance silently ignores the command, so writes look
+        successful and never take effect. Sending ``False`` applies the change,
+        which the device picks up within about 20 seconds.
+
+        Verified against a Ferroli Egea 200 HT on 2026-08-03: with ``False`` the
+        setpoint was written and ``realSetPointTemperature`` followed from 50 to
+        51; with ``True`` neither value moved.
+        """
         await self._call(
             "POST",
             f"{API_BASE}/v1/DeviceCommand/SetManualConfiguration",
@@ -130,7 +143,7 @@ class FerroliEgeaApi:
                 "setPointTemperature": int(set_point_temperature),
                 "operationModeId": operation_mode_id,
                 "isSilentModeActive": bool(silent),
-                "isCurrentConfigurationAlwaysMainteining": True,
+                "isCurrentConfigurationAlwaysMainteining": False,
                 "waterfallUseLevelId": None,
             },
             auth=True,
