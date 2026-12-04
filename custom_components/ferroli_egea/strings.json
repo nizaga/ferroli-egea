@@ -14,6 +14,14 @@
         "data": {
           "device_id": "Device"
         }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "description": "The Ferroli cloud rejected the stored credentials. Enter the email and password of your Ferroli Home account.",
+        "data": {
+          "username": "Email",
+          "password": "Password"
+        }
       }
     },
     "error": {
@@ -22,7 +30,9 @@
       "no_devices": "No Egea devices were found on this account."
     },
     "abort": {
-      "already_configured": "This device is already configured."
+      "already_configured": "This device is already configured.",
+      "reauth_successful": "Re-authentication was successful.",
+      "wrong_account": "That account does not include the Egea configured here. Sign in with the account it belongs to."
     }
   },
   "entity": {

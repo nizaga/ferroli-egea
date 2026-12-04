@@ -5,9 +5,10 @@ import logging
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import FerroliEgeaApi, FerroliEgeaApiError
+from .api import FerroliEgeaApi, FerroliEgeaApiError, FerroliEgeaAuthError
 from .const import DEFAULT_SCAN_INTERVAL, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -38,12 +39,17 @@ class FerroliEgeaCoordinator(DataUpdateCoordinator[dict]):
         self.operation_modes: dict[str, str] = {}
 
     async def async_load_operation_modes(self) -> None:
-        """Fetch the available operation modes once and cache their GUIDs."""
+        """Fetch the available operation modes once and cache their GUIDs.
+
+        Called during setup: without the modes there is no way to control the
+        device, so a failure aborts the setup (retry or reauth).
+        """
         try:
             modes = await self.api.async_get_operation_modes()
+        except FerroliEgeaAuthError as err:
+            raise ConfigEntryAuthFailed(str(err)) from err
         except FerroliEgeaApiError as err:
-            _LOGGER.warning("Could not load operation modes: %s", err)
-            return
+            raise ConfigEntryNotReady(f"Could not load operation modes: {err}") from err
         for mode in modes:
             mode_id = mode.get("id")
             name = mode.get("name")
@@ -69,6 +75,8 @@ class FerroliEgeaCoordinator(DataUpdateCoordinator[dict]):
     async def _async_update_data(self) -> dict:
         try:
             values = await self.api.async_get_values(self.device_id)
+        except FerroliEgeaAuthError as err:
+            raise ConfigEntryAuthFailed(str(err)) from err
         except FerroliEgeaApiError as err:
             raise UpdateFailed(str(err)) from err
         if not values:

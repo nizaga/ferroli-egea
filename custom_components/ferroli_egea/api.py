@@ -62,10 +62,10 @@ class FerroliEgeaApi:
                 await self.login()  # token expired: refresh once and retry
                 try:
                     return await _do()
-                except aiohttp.ClientError as err2:
+                except (aiohttp.ClientError, TimeoutError, ValueError) as err2:
                     raise FerroliEgeaApiError(str(err2)) from err2
             raise FerroliEgeaApiError(f"HTTP {err.status} for {url}") from err
-        except (aiohttp.ClientError, TimeoutError) as err:
+        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
             raise FerroliEgeaApiError(str(err)) from err
 
     async def login(self) -> None:
@@ -81,10 +81,13 @@ class FerroliEgeaApi:
                     raise FerroliEgeaAuthError("Invalid username or password")
                 resp.raise_for_status()
                 data = await resp.json(content_type=None)
-        except aiohttp.ClientError as err:
+        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
             raise FerroliEgeaApiError(str(err)) from err
 
-        token = (data or {}).get("accessToken")
+        # An empty or non-object body is a server fault, not bad credentials.
+        if not isinstance(data, dict):
+            raise FerroliEgeaApiError("Unexpected login response")
+        token = data.get("accessToken")
         if not token:
             raise FerroliEgeaAuthError("Login response did not include a token")
         self._token = token

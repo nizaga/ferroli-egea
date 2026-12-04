@@ -7,7 +7,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import FerroliEgeaConfigEntry
-from .api import FerroliEgeaApiError
+from .api import FerroliEgeaApiError, FerroliEgeaAuthError
 from .entity import FerroliEgeaEntity
 
 
@@ -52,6 +52,6 @@ class FerroliEgeaModeSelect(FerroliEgeaEntity, SelectEntity):
                 operation_mode_id=mode_id,
                 silent=bool(self.data.get("userSilentModeEnabled")),
             )
-        except FerroliEgeaApiError as err:
+        except (FerroliEgeaApiError, FerroliEgeaAuthError) as err:
             raise HomeAssistantError(f"Failed to set mode: {err}") from err
         await self.coordinator.async_request_refresh()

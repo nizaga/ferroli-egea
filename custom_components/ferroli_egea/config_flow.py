@@ -1,6 +1,7 @@
 """Config flow for Ferroli Egea."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 import logging
 from typing import Any
 
@@ -81,6 +82,55 @@ class FerroliEgeaConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="device",
             data_schema=vol.Schema({vol.Required(CONF_DEVICE_ID): vol.In(options)}),
+        )
+
+    async def async_step_reauth(
+        self, entry_data: Mapping[str, Any]
+    ) -> ConfigFlowResult:
+        """Handle credentials rejected by the cloud."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for new credentials and update the existing entry."""
+        entry = self._get_reauth_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            api = FerroliEgeaApi(
+                async_get_clientsession(self.hass),
+                user_input[CONF_USERNAME],
+                user_input[CONF_PASSWORD],
+            )
+            try:
+                await api.login()
+                devices = await api.async_get_devices()
+            except FerroliEgeaAuthError:
+                errors["base"] = "invalid_auth"
+            except FerroliEgeaApiError:
+                errors["base"] = "cannot_connect"
+            else:
+                if not devices:
+                    errors["base"] = "no_devices"
+                # The unique ID is the device ID: the account must still own it.
+                elif entry.unique_id not in [d.get("deviceId") for d in devices]:
+                    return self.async_abort(reason="wrong_account")
+                else:
+                    return self.async_update_reload_and_abort(
+                        entry,
+                        data_updates={
+                            CONF_USERNAME: user_input[CONF_USERNAME],
+                            CONF_PASSWORD: user_input[CONF_PASSWORD],
+                        },
+                    )
+
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=self.add_suggested_values_to_schema(
+                STEP_USER_SCHEMA,
+                {CONF_USERNAME: (user_input or entry.data)[CONF_USERNAME]},
+            ),
+            errors=errors,
         )
 
     async def _create_entry(self, device: dict) -> ConfigFlowResult:

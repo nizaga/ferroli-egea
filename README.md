@@ -62,12 +62,15 @@ That's it — a *Ferroli Egea* device appears with all its entities.
 | Set temperature / mode | `POST foursolid…/v1/DeviceCommand/SetManualConfiguration` |
 
 The access token (~24 h) is cached and refreshed automatically. Setting the
-temperature preserves the current operation mode.
+temperature preserves the current operation mode. If the cloud cannot be reached
+while the integration is starting, Home Assistant retries the setup.
 
 ## Troubleshooting
 
 - **Invalid email or password** — the credentials are the ones from the Ferroli
   Home app, not Tuya/Smart Life.
+- **Changed your Ferroli Home password?** Home Assistant asks you to sign in
+  again; use the account that holds the configured Egea.
 - **No devices found** — make sure the Egea shows up in the Ferroli Home app for
   that account.
 
