@@ -42,7 +42,8 @@ class FerroliEgeaCoordinator(DataUpdateCoordinator[dict]):
         """Fetch the available operation modes once and cache their GUIDs.
 
         Called during setup: without the modes there is no way to control the
-        device, so a failure aborts the setup (retry or reauth).
+        device, so a failed request aborts the setup (retry or reauth). A
+        successful but empty or unexpected response is not treated as a failure.
         """
         try:
             modes = await self.api.async_get_operation_modes()

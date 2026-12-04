@@ -121,7 +121,7 @@ class FerroliEgeaWaterHeater(FerroliEgeaEntity, WaterHeaterEntity):
         await self._push(self._safe_setpoint(), mode_id)
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        """Turn the device on (restore a heating mode)."""
+        """Turn the device on in the first available of auto/eco/booster/electric."""
         if not self._on_mode_id:
             raise HomeAssistantError("No heating mode available to turn on")
         await self._push(self._safe_setpoint(), self._on_mode_id)

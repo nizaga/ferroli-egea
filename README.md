@@ -29,10 +29,14 @@ setup.
 - **Sensors** — water temperature, external temperature, user & real setpoints,
   user & running operation modes, waterfall level, last communication.
 - **Binary sensors** — alarm, anti‑legionella running, silent mode, scheduling.
+  Waterfall level, last communication, silent mode and scheduling are disabled
+  by default.
 - Local UI configuration (config flow) — no YAML, no secrets files.
 - Cloud polling every 5 minutes; each poll asks the device for fresh values.
 
 ## Installation
+
+Requires Home Assistant **2025.3.0** or newer.
 
 ### HACS (recommended)
 
@@ -70,13 +74,14 @@ while the integration is starting, Home Assistant retries the setup.
 - **Invalid email or password** — the credentials are the ones from the Ferroli
   Home app, not Tuya/Smart Life.
 - **Changed your Ferroli Home password?** Home Assistant asks you to sign in
-  again; use the account that holds the configured Egea.
+  again once the cloud rejects the stored credentials (this may take until the
+  cached token expires, about 24 h; restarting forces a new login). Use the
+  account that holds the configured Egea.
 - **No devices found** — make sure the Egea shows up in the Ferroli Home app for
   that account.
 
 ## Roadmap
 
-- Icons/branding (pending a PR to `home-assistant/brands`).
 - Optional scheduling support.
 - Submit to the HACS default store.
 
