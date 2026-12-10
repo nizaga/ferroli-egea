@@ -44,7 +44,13 @@
       "user_mode": { "name": "Mode (user)" },
       "current_mode": { "name": "Mode (running)" },
       "waterfall_level": { "name": "Waterfall level" },
-      "last_communication": { "name": "Last communication" }
+      "last_communication": { "name": "Last communication" },
+      "tank_bottom_temperature": { "name": "Tank bottom temperature" },
+      "tank_upper_temperature": { "name": "Tank upper temperature" },
+      "defrost_temperature": { "name": "Defrost (coil) temperature" },
+      "evaporator_inlet_temperature": { "name": "Evaporator inlet temperature" },
+      "evaporator_outlet_temperature": { "name": "Evaporator outlet temperature" },
+      "compressor_delivery_temperature": { "name": "Compressor discharge temperature" }
     },
     "binary_sensor": {
       "alarm": { "name": "Alarm" },

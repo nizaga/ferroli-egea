@@ -27,10 +27,12 @@ setup.
 - 🔀 **Operation mode select** — full mode control including **Off**, **Standby**
   and **Fan**, not just the heating modes.
 - **Sensors** — water temperature, external temperature, user & real setpoints,
-  user & running operation modes, waterfall level, last communication.
+  user & running operation modes, waterfall level, last communication, and the
+  individual probes: tank bottom, tank upper, defrost (coil), evaporator
+  inlet/outlet, compressor discharge.
 - **Binary sensors** — alarm, anti‑legionella running, silent mode, scheduling.
-  Waterfall level, last communication, silent mode and scheduling are disabled
-  by default.
+  Waterfall level, last communication, evaporator inlet/outlet, compressor
+  discharge, silent mode and scheduling are disabled by default.
 - Local UI configuration (config flow) — no YAML, no secrets files.
 - Cloud polling every 5 minutes; each poll asks the device for fresh values.
 

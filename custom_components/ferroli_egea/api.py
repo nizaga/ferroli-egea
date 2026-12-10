@@ -107,11 +107,16 @@ class FerroliEgeaApi:
         return data if isinstance(data, list) else []
 
     async def async_get_values(self, device_id: str) -> dict:
-        """Return the live values of a device (POST)."""
+        """Return the live values of a device (GET).
+
+        GetAllLastValuesFromDevice returns a superset of GetLastValuesFromDevice
+        (DeviceLastValuesCompleteDataJson in the API's Swagger spec): the same
+        fields plus the individual probes (tank bottom/upper, defrost, ...).
+        """
         data = await self._call(
-            "POST",
-            f"{API_BASE}/v1/DeviceCommand/{device_id}/GetLastValuesFromDevice",
-            {},
+            "GET",
+            f"{API_BASE}/v1/DeviceCommand/{device_id}/GetAllLastValuesFromDevice",
+            None,
             auth=True,
         )
         return data if isinstance(data, dict) else {}
