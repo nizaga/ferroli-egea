@@ -30,6 +30,19 @@ def _mode_name(data: dict, key: str) -> str | None:
     return mode.get("name")
 
 
+# The cloud reports a probe the model does not fit as int16 minimum (seen on a 260 HT).
+NO_PROBE = -32768
+
+
+def _probe(data: dict, field: str) -> float | None:
+    # During a cloud outage h2OTemperature is null but the probes read 0 °C;
+    # report unknown, like water_temperature, so drops are not invented.
+    if data.get("h2OTemperature") is None:
+        return None
+    value = data.get(field)
+    return None if value == NO_PROBE else value
+
+
 SENSORS: tuple[FerroliEgeaSensorDescription, ...] = (
     FerroliEgeaSensorDescription(
         key="water_temperature",
@@ -87,6 +100,27 @@ SENSORS: tuple[FerroliEgeaSensorDescription, ...] = (
         device_class=SensorDeviceClass.TIMESTAMP,
         entity_registry_enabled_default=False,
         value_fn=lambda d: d.get("lastCommunicationDate"),
+    ),
+    *(
+        FerroliEgeaSensorDescription(
+            key=key,
+            translation_key=key,
+            device_class=SensorDeviceClass.TEMPERATURE,
+            native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+            state_class=SensorStateClass.MEASUREMENT,
+            suggested_display_precision=0,  # the cloud reports whole degrees
+            entity_registry_enabled_default=enabled,
+            value_fn=lambda d, field=field: _probe(d, field),
+        )
+        # The last three read NO_PROBE on a 260 HT, so they start disabled.
+        for key, field, enabled in (
+            ("tank_bottom_temperature", "tankBottomProbeTemperature", True),
+            ("tank_upper_temperature", "tankUpperProbeTemperature", True),
+            ("defrost_temperature", "defrostProbeTemperature", True),
+            ("evaporator_inlet_temperature", "evaporatorInletProbeTemperature", False),
+            ("evaporator_outlet_temperature", "evaporatorOutletProbeTemperature", False),
+            ("compressor_delivery_temperature", "compressorDeliveryTemperature", False),
+        )
     ),
 )
 
