@@ -64,7 +64,7 @@ That's it — a *Ferroli Egea* device appears with all its entities.
 | Action | Endpoint |
 | --- | --- |
 | Login | `POST usermanagerservice4s.azurewebsites.net/api/User/login` → JWT |
-| Read live values | `POST foursolid…/v1/DeviceCommand/{id}/GetLastValuesFromDevice` |
+| Read live values | `GET foursolid…/v1/DeviceCommand/{id}/GetAllLastValuesFromDevice` |
 | Set temperature / mode | `POST foursolid…/v1/DeviceCommand/SetManualConfiguration` |
 
 The access token (~24 h) is cached and refreshed automatically. Setting the
