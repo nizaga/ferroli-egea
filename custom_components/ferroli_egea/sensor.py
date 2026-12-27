@@ -13,6 +13,7 @@ from homeassistant.components.sensor import (
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
 
 from . import FerroliEgeaConfigEntry
 from .entity import FerroliEgeaEntity
@@ -28,6 +29,18 @@ class FerroliEgeaSensorDescription(SensorEntityDescription):
 def _mode_name(data: dict, key: str) -> str | None:
     mode = data.get(key) or {}
     return mode.get("name")
+
+
+def _timestamp(data: dict, key: str):
+    # A TIMESTAMP sensor needs a timezone-aware datetime: the cloud sends text,
+    # and Home Assistant rejects the state when it is passed through as is.
+    value = data.get(key)
+    if not isinstance(value, str):
+        return None
+    parsed = dt_util.parse_datetime(value)
+    if parsed is None:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=dt_util.UTC)
 
 
 # The cloud reports a probe the model does not fit as int16 minimum (seen on a 260 HT).
@@ -99,7 +112,7 @@ SENSORS: tuple[FerroliEgeaSensorDescription, ...] = (
         translation_key="last_communication",
         device_class=SensorDeviceClass.TIMESTAMP,
         entity_registry_enabled_default=False,
-        value_fn=lambda d: d.get("lastCommunicationDate"),
+        value_fn=lambda d: _timestamp(d, "lastCommunicationDate"),
     ),
     *(
         FerroliEgeaSensorDescription(
